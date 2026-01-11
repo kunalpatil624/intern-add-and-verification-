@@ -1,7 +1,7 @@
 const Intern = require('../models/Intern');
 const path = require('path');
 const fs = require('fs');
-const { generateCertificate } = require('../utils/certificateGenerator');
+const { generateCertificate, generateOfferLetter, generateRecommendationLetter } = require('../utils/certificateGenerator');
 
 // Ensure certificates directory exists (still needed for local generation before upload)
 const certificatesDir = path.join(__dirname, '../certificates');
@@ -241,6 +241,82 @@ exports.uploadAgreement = async (req, res) => {
     }
 };
 
+// @desc    Generate Offer Letter
+// @route   POST /api/interns/:id/generate-offer-letter
+// @access  Private
+exports.generateOfferLetterController = async (req, res) => {
+    try {
+        const intern = await Intern.findById(req.params.id);
+
+        if (!intern) {
+            return res.status(404).json({ success: false, message: 'Intern not found' });
+        }
+
+        // Generate offer letter filename
+        const fileName = `offer-letter-${intern.registerId}-${Date.now()}.pdf`;
+        const outputPath = path.join(certificatesDir, fileName);
+
+        // Generate the offer letter PDF
+        await generateOfferLetter(intern, outputPath);
+
+        // Update intern record
+        const updatedIntern = await Intern.findByIdAndUpdate(
+            req.params.id,
+            {
+                offerLetterPath: `/certificates/${fileName}`,
+                offerLetterIssued: true
+            },
+            { new: true }
+        );
+
+        res.json({
+            success: true,
+            message: 'Offer Letter generated successfully!',
+            data: updatedIntern
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+// @desc    Generate Recommendation Letter
+// @route   POST /api/interns/:id/generate-recommendation-letter
+// @access  Private
+exports.generateRecommendationLetterController = async (req, res) => {
+    try {
+        const intern = await Intern.findById(req.params.id);
+
+        if (!intern) {
+            return res.status(404).json({ success: false, message: 'Intern not found' });
+        }
+
+        // Generate recommendation letter filename
+        const fileName = `recommendation-letter-${intern.registerId}-${Date.now()}.pdf`;
+        const outputPath = path.join(certificatesDir, fileName);
+
+        // Generate the recommendation letter PDF
+        await generateRecommendationLetter(intern, outputPath);
+
+        // Update intern record
+        const updatedIntern = await Intern.findByIdAndUpdate(
+            req.params.id,
+            {
+                recommendationLetterPath: `/certificates/${fileName}`,
+                recommendationLetterIssued: true
+            },
+            { new: true }
+        );
+
+        res.json({
+            success: true,
+            message: 'Recommendation Letter generated successfully!',
+            data: updatedIntern
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
 // @desc    Get dashboard stats
 // @route   GET /api/interns/stats/dashboard
 // @access  Private
@@ -282,7 +358,11 @@ exports.getDashboardStats = async (req, res) => {
 // @access  Public
 exports.getPublicVerifiedInterns = async (req, res) => {
     try {
-        const verifiedInterns = await Intern.find({ certificateIssued: true })
+        // Only show interns who are publicly verifiable
+        const verifiedInterns = await Intern.find({
+            certificateIssued: true,
+            isPubliclyVerifiable: true
+        })
             .select('name registerId status')
             .sort({ createdAt: -1 })
             .limit(10);
@@ -296,18 +376,28 @@ exports.getPublicVerifiedInterns = async (req, res) => {
     }
 };
 
-// @desc    Verify intern by registration ID
-// @route   GET /api/interns/public/verify/:registerId
+// @desc    Verify intern by registration ID or reference ID
+// @route   GET /api/interns/public/verify/:searchId
 // @access  Public
 exports.verifyInternByRegisterId = async (req, res) => {
     try {
-        const intern = await Intern.findOne({ registerId: req.params.registerId })
-            .select('name registerId status startDate endDate');
+        const searchId = req.params.registerId;
+
+        // Search by registerId first, then by referenceId
+        // Only find interns who are publicly verifiable
+        let intern = await Intern.findOne({ registerId: searchId, isPubliclyVerifiable: true })
+            .select('name registerId referenceId status startDate endDate isPubliclyVerifiable');
+
+        // If not found by registerId, try referenceId
+        if (!intern) {
+            intern = await Intern.findOne({ referenceId: searchId, isPubliclyVerifiable: true })
+                .select('name registerId referenceId status startDate endDate isPubliclyVerifiable');
+        }
 
         if (!intern) {
             return res.status(404).json({
                 success: false,
-                message: 'Internship record not found'
+                message: 'Internship record not found or not available for public verification'
             });
         }
 
@@ -316,6 +406,7 @@ exports.verifyInternByRegisterId = async (req, res) => {
             data: {
                 name: intern.name,
                 registerId: intern.registerId,
+                referenceId: intern.referenceId || null,
                 status: intern.status,
                 startDate: intern.startDate,
                 endDate: intern.endDate,

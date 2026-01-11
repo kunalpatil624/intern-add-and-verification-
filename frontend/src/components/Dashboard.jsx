@@ -100,6 +100,11 @@ const Dashboard = () => {
             'Completed': 'badge-completed',
             'Terminated': 'badge-terminated',
             'On Hold': 'badge-hold',
+            'Terminated (Terms Violation)': 'badge-terminated',
+            'Attendance Report Pending': 'badge-hold',
+            'Report Generated': 'badge-completed',
+            'Report Not Generated': 'badge-terminated',
+            'Terminated (Internal Issue)': 'badge-terminated',
         };
         return styles[status] || 'badge-active';
     };

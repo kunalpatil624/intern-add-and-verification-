@@ -11,6 +11,8 @@ const {
     uploadCertificate: uploadCertificateController,
     generateCertificate,
     uploadAgreement: uploadAgreementController,
+    generateOfferLetterController,
+    generateRecommendationLetterController,
     getDashboardStats,
     getPublicVerifiedInterns,
     verifyInternByRegisterId
@@ -47,7 +49,13 @@ router.post('/:id/certificate', uploadCertificate.single('certificate'), uploadC
 // POST auto-generate certificate
 router.post('/:id/generate-certificate', generateCertificate);
 
-// POST upload agreement (Terms & Conditions)
+// POST upload agreement
 router.post('/:id/upload-agreement', uploadAgreement.single('agreement'), uploadAgreementController);
+
+// POST generate offer letter
+router.post('/:id/generate-offer-letter', generateOfferLetterController);
+
+// POST generate recommendation letter
+router.post('/:id/generate-recommendation-letter', generateRecommendationLetterController);
 
 module.exports = router;

@@ -36,6 +36,11 @@ const internSchema = new mongoose.Schema({
         type: String,
         trim: true
     },
+    referenceId: {
+        type: String,
+        trim: true,
+        sparse: true
+    },
     startDate: {
         type: Date,
         required: true
@@ -46,7 +51,17 @@ const internSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['Active', 'Completed', 'Terminated', 'On Hold'],
+        enum: [
+            'Active',
+            'Completed',
+            'Terminated',
+            'On Hold',
+            'Terminated (Terms Violation)',
+            'Attendance Report Pending',
+            'Report Generated',
+            'Report Not Generated',
+            'Terminated (Internal Issue)'
+        ],
         default: 'Active'
     },
     mentor: {
@@ -56,6 +71,10 @@ const internSchema = new mongoose.Schema({
     stipend: {
         type: Number,
         default: 0
+    },
+    isPubliclyVerifiable: {
+        type: Boolean,
+        default: false
     },
     certificateIssued: {
         type: Boolean,
@@ -76,6 +95,22 @@ const internSchema = new mongoose.Schema({
     agreementUrl: {
         type: String,
         default: ''
+    },
+    offerLetterPath: {
+        type: String,
+        default: ''
+    },
+    offerLetterIssued: {
+        type: Boolean,
+        default: false
+    },
+    recommendationLetterPath: {
+        type: String,
+        default: ''
+    },
+    recommendationLetterIssued: {
+        type: Boolean,
+        default: false
     }
 }, {
     timestamps: true

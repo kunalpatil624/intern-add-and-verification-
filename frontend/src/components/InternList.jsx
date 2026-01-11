@@ -19,9 +19,13 @@ import {
     Mail,
     Phone,
     Building2,
-    GraduationCap
+    GraduationCap,
+    FileText,
+    Send,
+    Hash,
+    Globe
 } from 'lucide-react';
-import { getInterns, deleteIntern, uploadCertificate, generateCertificate, BASE_URL } from '../services/api';
+import { getInterns, deleteIntern, uploadCertificate, generateCertificate, generateOfferLetter, generateRecommendationLetter, BASE_URL } from '../services/api';
 
 const InternList = () => {
     const navigate = useNavigate();
@@ -33,6 +37,8 @@ const InternList = () => {
     const [activeDropdown, setActiveDropdown] = useState(null);
     const [viewingIntern, setViewingIntern] = useState(null);
     const [uploadingCertificate, setUploadingCertificate] = useState(null);
+    const [generatingOfferLetter, setGeneratingOfferLetter] = useState(null);
+    const [generatingRecommendation, setGeneratingRecommendation] = useState(null);
 
     useEffect(() => {
         fetchData();
@@ -65,7 +71,17 @@ const InternList = () => {
     });
 
     const departments = [...new Set(interns.map(i => i.department).filter(Boolean))];
-    const statuses = ['Active', 'Completed', 'Terminated', 'On Hold'];
+    const statuses = [
+        'Active',
+        'Completed',
+        'Terminated',
+        'On Hold',
+        'Terminated (Terms Violation)',
+        'Attendance Report Pending',
+        'Report Generated',
+        'Report Not Generated',
+        'Terminated (Internal Issue)'
+    ];
 
     const handleDelete = async (id) => {
         if (!confirm('Are you sure you want to delete this intern?')) return;
@@ -109,6 +125,48 @@ const InternList = () => {
         }
     };
 
+    const handleGenerateOfferLetter = async (internId) => {
+        try {
+            setGeneratingOfferLetter(internId);
+            await generateOfferLetter(internId);
+            toast.success('Offer Letter generated successfully!');
+            fetchData();
+        } catch (error) {
+            toast.error('Failed to generate Offer Letter');
+        } finally {
+            setGeneratingOfferLetter(null);
+        }
+    };
+
+    const handleGenerateRecommendation = async (internId) => {
+        try {
+            setGeneratingRecommendation(internId);
+            await generateRecommendationLetter(internId);
+            toast.success('Recommendation Letter generated successfully!');
+            fetchData();
+        } catch (error) {
+            toast.error('Failed to generate Recommendation Letter');
+        } finally {
+            setGeneratingRecommendation(null);
+        }
+    };
+
+    const handleDownloadDocument = (path, internName, documentType) => {
+        if (!path) {
+            toast.error(`No ${documentType} available`);
+            return;
+        }
+
+        const link = document.createElement('a');
+        link.href = path.startsWith('http') ? path : `${BASE_URL}${path}`;
+        link.download = `${documentType}-${internName.replace(/\s+/g, '-')}.pdf`;
+        link.target = '_blank';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast.success(`${documentType} download started!`);
+    };
+
     const handleDownloadCertificate = (path, internName) => {
         if (!path) {
             toast.error('No certificate available');
@@ -140,6 +198,11 @@ const InternList = () => {
             'Completed': 'badge-completed',
             'Terminated': 'badge-terminated',
             'On Hold': 'badge-hold',
+            'Terminated (Terms Violation)': 'badge-terminated',
+            'Attendance Report Pending': 'badge-hold',
+            'Report Generated': 'badge-completed',
+            'Report Not Generated': 'badge-terminated',
+            'Terminated (Internal Issue)': 'badge-terminated',
         };
         return styles[status] || 'badge-active';
     };
@@ -481,6 +544,15 @@ const InternList = () => {
                                         </div>
                                     </div>
                                 )}
+                                {viewingIntern.referenceId && (
+                                    <div className="flex items-center gap-3 p-3 rounded-lg bg-blue-50 border border-blue-100">
+                                        <Hash className="w-5 h-5 text-blue-500" />
+                                        <div>
+                                            <p className="text-xs text-blue-600">Reference ID</p>
+                                            <p className="text-sm font-medium text-blue-800">{viewingIntern.referenceId}</p>
+                                        </div>
+                                    </div>
+                                )}
                                 <div className="flex items-center gap-3 p-3 rounded-lg bg-gray-50 border border-gray-100">
                                     <Calendar className="w-5 h-5 text-gray-400" />
                                     <div>
@@ -519,6 +591,121 @@ const InternList = () => {
                                         <p className="text-sm text-gray-700">{viewingIntern.notes}</p>
                                     </div>
                                 )}
+
+                                {/* Public Verification Status */}
+                                <div className={`flex items-center gap-3 p-3 rounded-lg border ${viewingIntern.isPubliclyVerifiable
+                                        ? 'bg-green-50 border-green-200'
+                                        : 'bg-gray-50 border-gray-200'
+                                    }`}>
+                                    <Globe className={`w-5 h-5 ${viewingIntern.isPubliclyVerifiable ? 'text-green-500' : 'text-gray-400'
+                                        }`} />
+                                    <div>
+                                        <p className="text-xs text-gray-500">Public Verification</p>
+                                        <p className={`text-sm font-medium ${viewingIntern.isPubliclyVerifiable ? 'text-green-700' : 'text-gray-600'
+                                            }`}>
+                                            {viewingIntern.isPubliclyVerifiable ? 'Enabled' : 'Disabled'}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Documents Section */}
+                                <div className="pt-4 mt-4 border-t border-gray-200">
+                                    <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                                        <FileText className="w-4 h-4 text-blue-600" />
+                                        Documents
+                                    </h4>
+                                    <div className="space-y-2">
+                                        {/* Certificate */}
+                                        <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 border border-gray-100">
+                                            <div className="flex items-center gap-2">
+                                                <Award className="w-4 h-4 text-gray-400" />
+                                                <span className="text-sm text-gray-700">Certificate</span>
+                                            </div>
+                                            {viewingIntern.certificateIssued ? (
+                                                <button
+                                                    onClick={() => handleDownloadDocument(viewingIntern.certificatePath, viewingIntern.name, 'Certificate')}
+                                                    className="flex items-center gap-1 text-green-600 hover:text-green-700 text-sm font-medium"
+                                                >
+                                                    <Download className="w-4 h-4" />
+                                                    Download
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    onClick={() => handleGenerateCertificate(viewingIntern._id)}
+                                                    disabled={uploadingCertificate === viewingIntern._id}
+                                                    className="flex items-center gap-1 text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50"
+                                                >
+                                                    {uploadingCertificate === viewingIntern._id ? (
+                                                        <div className="w-4 h-4 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+                                                    ) : (
+                                                        <Award className="w-4 h-4" />
+                                                    )}
+                                                    Generate
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {/* Offer Letter */}
+                                        <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 border border-gray-100">
+                                            <div className="flex items-center gap-2">
+                                                <Send className="w-4 h-4 text-gray-400" />
+                                                <span className="text-sm text-gray-700">Offer Letter</span>
+                                            </div>
+                                            {viewingIntern.offerLetterIssued ? (
+                                                <button
+                                                    onClick={() => handleDownloadDocument(viewingIntern.offerLetterPath, viewingIntern.name, 'Offer-Letter')}
+                                                    className="flex items-center gap-1 text-green-600 hover:text-green-700 text-sm font-medium"
+                                                >
+                                                    <Download className="w-4 h-4" />
+                                                    Download
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    onClick={() => handleGenerateOfferLetter(viewingIntern._id)}
+                                                    disabled={generatingOfferLetter === viewingIntern._id}
+                                                    className="flex items-center gap-1 text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50"
+                                                >
+                                                    {generatingOfferLetter === viewingIntern._id ? (
+                                                        <div className="w-4 h-4 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+                                                    ) : (
+                                                        <Send className="w-4 h-4" />
+                                                    )}
+                                                    Generate
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {/* Recommendation Letter */}
+                                        <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 border border-gray-100">
+                                            <div className="flex items-center gap-2">
+                                                <FileText className="w-4 h-4 text-gray-400" />
+                                                <span className="text-sm text-gray-700">Recommendation Letter</span>
+                                            </div>
+                                            {viewingIntern.recommendationLetterIssued ? (
+                                                <button
+                                                    onClick={() => handleDownloadDocument(viewingIntern.recommendationLetterPath, viewingIntern.name, 'Recommendation-Letter')}
+                                                    className="flex items-center gap-1 text-green-600 hover:text-green-700 text-sm font-medium"
+                                                >
+                                                    <Download className="w-4 h-4" />
+                                                    Download
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    onClick={() => handleGenerateRecommendation(viewingIntern._id)}
+                                                    disabled={generatingRecommendation === viewingIntern._id}
+                                                    className="flex items-center gap-1 text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50"
+                                                >
+                                                    {generatingRecommendation === viewingIntern._id ? (
+                                                        <div className="w-4 h-4 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+                                                    ) : (
+                                                        <FileText className="w-4 h-4" />
+                                                    )}
+                                                    Generate
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div className="flex gap-3 mt-6 pt-6 border-t border-gray-200">
@@ -532,15 +719,6 @@ const InternList = () => {
                                     <Edit2 className="w-4 h-4" />
                                     Edit
                                 </button>
-                                {viewingIntern.certificateIssued && (
-                                    <button
-                                        onClick={() => handleDownloadCertificate(viewingIntern.certificatePath, viewingIntern.name)}
-                                        className="btn-primary flex-1 flex items-center justify-center gap-2"
-                                    >
-                                        <Download className="w-4 h-4" />
-                                        Download Certificate
-                                    </button>
-                                )}
                             </div>
                         </div>
                     </div>

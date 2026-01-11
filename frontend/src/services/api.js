@@ -68,6 +68,10 @@ export const uploadCertificate = (id, file) => {
 
 export const generateCertificate = (id) => api.post(`/interns/${id}/generate-certificate`);
 
+export const generateOfferLetter = (id) => api.post(`/interns/${id}/generate-offer-letter`);
+
+export const generateRecommendationLetter = (id) => api.post(`/interns/${id}/generate-recommendation-letter`);
+
 export const getDashboardStats = () => api.get('/interns/stats/dashboard');
 
 // Public APIs
@@ -76,3 +80,4 @@ export const verifyIntern = (registerId) => api.get(`/interns/public/verify/${re
 
 export { BASE_URL };
 export default api;
+

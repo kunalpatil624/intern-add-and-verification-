@@ -14,7 +14,9 @@ import {
     FileText,
     Save,
     X,
-    Upload
+    Upload,
+    Hash,
+    Globe
 } from 'lucide-react';
 import { createIntern, updateIntern, getInternById, BASE_URL } from '../services/api';
 
@@ -30,13 +32,15 @@ const InternForm = () => {
         role: '',
         department: '',
         college: '',
+        referenceId: '',
         startDate: '',
         endDate: '',
         status: 'Active',
         mentor: '',
         stipend: '',
         notes: '',
-        photo: null
+        photo: null,
+        isPubliclyVerifiable: false
     });
 
     useEffect(() => {
@@ -57,13 +61,15 @@ const InternForm = () => {
                     role: intern.role || '',
                     department: intern.department || '',
                     college: intern.college || '',
+                    referenceId: intern.referenceId || '',
                     startDate: intern.startDate ? intern.startDate.split('T')[0] : '',
                     endDate: intern.endDate ? intern.endDate.split('T')[0] : '',
                     status: intern.status || 'Active',
                     mentor: intern.mentor || '',
                     stipend: intern.stipend || '',
                     notes: intern.notes || '',
-                    photo: null
+                    photo: null,
+                    isPubliclyVerifiable: intern.isPubliclyVerifiable || false
                 });
                 if (intern.photoUrl) {
                     setPhotoPreview(intern.photoUrl.startsWith('http') ? intern.photoUrl : `${BASE_URL}${intern.photoUrl}`);
@@ -132,7 +138,17 @@ const InternForm = () => {
         'Business Development Intern'
     ];
 
-    const statuses = ['Active', 'Completed', 'Terminated', 'On Hold'];
+    const statuses = [
+        'Active',
+        'Completed',
+        'Terminated',
+        'On Hold',
+        'Terminated (Terms Violation)',
+        'Attendance Report Pending',
+        'Report Generated',
+        'Report Not Generated',
+        'Terminated (Internal Issue)'
+    ];
 
     return (
         <div className="max-w-4xl mx-auto">
@@ -246,6 +262,20 @@ const InternForm = () => {
                                         value={formData.college}
                                         onChange={handleChange}
                                         placeholder="Enter college name"
+                                        className="input-field pl-10"
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="label">Reference ID (Optional)</label>
+                                <div className="relative">
+                                    <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                                    <input
+                                        type="text"
+                                        name="referenceId"
+                                        value={formData.referenceId}
+                                        onChange={handleChange}
+                                        placeholder="Enter reference ID (if any)"
                                         className="input-field pl-10"
                                     />
                                 </div>
@@ -382,6 +412,37 @@ const InternForm = () => {
                             placeholder="Add any additional notes or comments about the intern..."
                             className="input-field resize-none"
                         />
+                    </div>
+
+                    {/* Public Verification Toggle */}
+                    <div className="space-y-4 pt-6">
+                        <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2 pb-2 border-b border-gray-200">
+                            <Globe className="w-5 h-5 text-blue-600" />
+                            Public Verification
+                        </h3>
+                        <div className="flex items-center justify-between p-4 rounded-lg bg-gray-50 border border-gray-200">
+                            <div>
+                                <p className="font-medium text-gray-900">Allow Public Verification</p>
+                                <p className="text-sm text-gray-500">Enable this to allow the intern's certificate to be verified on the public page</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setFormData(prev => ({ ...prev, isPubliclyVerifiable: !prev.isPubliclyVerifiable }))}
+                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${formData.isPubliclyVerifiable ? 'bg-blue-600' : 'bg-gray-300'
+                                    }`}
+                            >
+                                <span
+                                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formData.isPubliclyVerifiable ? 'translate-x-6' : 'translate-x-1'
+                                        }`}
+                                />
+                            </button>
+                        </div>
+                        {formData.isPubliclyVerifiable && (
+                            <div className="flex items-center gap-2 text-green-600 text-sm">
+                                <Globe className="w-4 h-4" />
+                                <span>This intern will be visible on the public verification page</span>
+                            </div>
+                        )}
                     </div>
 
                     {/* Action Buttons */}
